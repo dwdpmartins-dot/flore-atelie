@@ -12,10 +12,36 @@ import GoogleAnalytics from '@/components/analytics/GoogleAnalytics';
 import GoogleAnalyticsPageView from '@/components/analytics/GoogleAnalyticsPageView';
 import GoogleAdsTag from '@/components/analytics/GoogleAdsTag';
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://floreatelie.com.br';
+const SITE_TITLE = 'Florê Ateliê — Boutique Floral Artesanal';
+const SITE_DESCRIPTION =
+  'Assine e encante, ou componha seu próprio buquê: a Florê Ateliê é uma boutique floral artesanal brasileira, idealizada por Evelyn Martins.';
+
+// Site-wide defaults -- every page inherits these (Next.js merges a page's
+// own `metadata` export into these rather than replacing them), so a page
+// that only sets its own `title` still gets a real Open Graph/Twitter Card
+// image and description instead of nothing. Previously there was no
+// openGraph/twitter block anywhere in the app, so any link shared to
+// WhatsApp/Instagram/Facebook rendered as a bare, image-less card.
 export const metadata: Metadata = {
-  title: 'Florê Ateliê — Boutique Floral Artesanal',
-  description:
-    'Assine e encante, ou componha seu próprio buquê: a Florê Ateliê é uma boutique floral artesanal brasileira, idealizada por Evelyn Martins.',
+  metadataBase: new URL(SITE_URL),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  openGraph: {
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    url: SITE_URL,
+    siteName: 'Florê Ateliê',
+    locale: 'pt_BR',
+    type: 'website',
+    images: [{ url: '/assets/og-default.jpg', width: 1200, height: 630, alt: 'Arranjo floral Florê Ateliê' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: ['/assets/og-default.jpg'],
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

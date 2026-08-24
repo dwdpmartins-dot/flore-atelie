@@ -10,6 +10,7 @@ import { BUILDER_MIN_TOTAL } from '@/lib/builder/constants';
 import { upcomingDeliverableDates, todayISO, isMorningBlockedForEarliestDate } from '@/lib/delivery/holidays';
 import { sendOrderConfirmationEmail, sendOrderDeclinedEmail, sendAdminNewOrderNotification } from '@/lib/email/send';
 import { isValidCpf, onlyDigits } from '@/lib/validation/cpf';
+import { validateCartItemPrices } from '@/lib/checkout/pricing';
 import type { Database } from '@/lib/supabase/types';
 
 export interface CheckoutItem {
@@ -62,6 +63,12 @@ export async function payAvulsoOrder(input: PayAvulsoInput) {
   if (underMinimumItem) {
     return { error: `O valor mínimo do buquê é R$ ${BUILDER_MIN_TOTAL}.` };
   }
+
+  // Catálogo and Inspirado items carry a real DB-backed price -- unlike
+  // the builder minimum above, these have one exact expected value to
+  // check the client-submitted price against, not just a floor.
+  const priceError = await validateCartItemPrices(supabase, input.items);
+  if (priceError) return { error: priceError };
 
   // Same reasoning as the shipping fee: the date picker's options
   // (CheckoutFlow.tsx) are computed client-side for display, but the

@@ -10,7 +10,8 @@ export default function PoliticaDePrivacidadePage() {
         <p>A Florê Ateliê respeita sua privacidade e trata seus dados pessoais em conformidade com a Lei Geral de Proteção de Dados (LGPD).</p>
         <p>
           <strong style={{ color: '#4B5740' }}>Dados de pagamento.</strong> Informações de cartão de crédito são criptografadas e tokenizadas por
-          nosso processador de pagamentos — nunca armazenamos números de cartão em texto puro em nossos servidores.
+          nosso processador de pagamentos — nunca armazenamos números de cartão em texto puro em nossos servidores. Para pagamentos via PIX,
+          coletamos o CPF do titular — exigência do próprio sistema de pagamentos brasileiro (PIX), usado apenas para processar a cobrança.
         </p>
         <p>
           <strong style={{ color: '#4B5740' }}>Dados de entrega.</strong> Endereços e telefones são usados exclusivamente para viabilizar entregas e
@@ -21,8 +22,8 @@ export default function PoliticaDePrivacidadePage() {
           seus dados, escrevendo para contato@floreatelie.com.br.
         </p>
         <p>
-          <strong style={{ color: '#4B5740' }}>Cookies e mensuração.</strong> Utilizamos ferramentas de mensuração (como Meta Pixel e Google Tag
-          Manager) para entender a origem de nossos visitantes e melhorar a experiência do site.
+          <strong style={{ color: '#4B5740' }}>Cookies e mensuração.</strong> Utilizamos ferramentas de mensuração (Meta Pixel, Google Analytics e
+          Google Ads) para entender a origem de nossos visitantes, medir a performance de campanhas e melhorar a experiência do site.
         </p>
       </div>
     </section>

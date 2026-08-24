@@ -7,7 +7,20 @@ import ProductDetailAddButton from '@/components/catalog/ProductDetailAddButton'
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const product = await getBouquetBySlug(slug);
-  return { title: product ? `${product.name} — Florê Ateliê` : 'Produto — Florê Ateliê' };
+  if (!product) return { title: 'Produto — Florê Ateliê' };
+
+  const title = `${product.name} — Florê Ateliê`;
+  // image_path is already an absolute Supabase Storage URL for real
+  // catalog products; a couple of legacy/seed rows still have a relative
+  // /assets/... one, which metadataBase (set in the root layout) resolves
+  // to an absolute URL automatically -- Open Graph requires an absolute
+  // image URL either way.
+  return {
+    title,
+    description: product.description,
+    openGraph: { title, description: product.description ?? undefined, images: [{ url: product.image_path }] },
+    twitter: { card: 'summary_large_image', title, description: product.description ?? undefined, images: [product.image_path] },
+  };
 }
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
