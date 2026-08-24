@@ -48,6 +48,7 @@ export default function Footer() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <Link href="/politica-de-privacidade" style={{ fontSize: 13, color: '#D8DBC9' }}>Política de Privacidade</Link>
             <Link href="/termos-de-uso" style={{ fontSize: 13, color: '#D8DBC9' }}>Termos de Uso</Link>
+            <Link href="/politica-de-trocas-e-devolucoes" style={{ fontSize: 13, color: '#D8DBC9' }}>Trocas e Devoluções</Link>
           </div>
         </div>
       </div>

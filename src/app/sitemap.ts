@@ -16,6 +16,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/buque-avulso`, changeFrequency: 'monthly', priority: 0.8 },
     { url: `${SITE_URL}/politica-de-privacidade`, changeFrequency: 'yearly', priority: 0.3 },
     { url: `${SITE_URL}/termos-de-uso`, changeFrequency: 'yearly', priority: 0.3 },
+    // Required verification URL for Google Merchant Center's return policy
+    // field, not just a nice-to-have -- keep this in the sitemap alongside
+    // the other legal pages.
+    { url: `${SITE_URL}/politica-de-trocas-e-devolucoes`, changeFrequency: 'yearly', priority: 0.3 },
   ];
 
   // Same query /catalogo itself uses (getCatalogBouquets merges the
