@@ -1,7 +1,12 @@
 import { getFlowers, getSetting } from '@/lib/supabase/queries';
 import BouquetBuilder from '@/components/builder/BouquetBuilder';
+import { pageMetadata } from '@/lib/seo/metadata';
 
-export const metadata = { title: 'Monte seu Buquê — Florê Ateliê' };
+export const metadata = pageMetadata({
+  title: 'Monte seu Buquê Personalizado — Florê Ateliê',
+  description: 'Escolha flor a flor e monte seu próprio buquê com preview em tempo real. Um jeito único de personalizar seu arranjo com a Florê Ateliê.',
+  path: '/monte-seu-buque',
+});
 
 export default async function MonteSeuBuquePage() {
   const [flowers, aiEnabled] = await Promise.all([getFlowers(), getSetting<boolean>('ai_illustration_enabled')]);

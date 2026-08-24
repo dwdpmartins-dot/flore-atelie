@@ -3,8 +3,13 @@ import { getCurrentCustomer, hasCompleteProfile } from '@/lib/auth/session';
 import { createClient } from '@/lib/supabase/server';
 import SubscriptionManageCard from '@/components/subscription/SubscriptionManageCard';
 import SubscriptionWizard from '@/components/subscription/SubscriptionWizard';
+import { pageMetadata } from '@/lib/seo/metadata';
 
-export const metadata = { title: 'Assinatura — Florê Ateliê' };
+export const metadata = pageMetadata({
+  title: 'Assinatura de Flores em São Paulo — Florê Ateliê',
+  description: 'Flores novas na sua casa, no ritmo que você escolher. Assine a Florê Ateliê e receba composições autorais com uma mensagem sua em cada entrega.',
+  path: '/assinatura',
+});
 
 export default async function AssinaturaPage() {
   const session = await getCurrentCustomer();

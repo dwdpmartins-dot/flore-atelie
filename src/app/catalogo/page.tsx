@@ -1,8 +1,13 @@
 import Link from 'next/link';
 import { getCatalogBouquets } from '@/lib/supabase/queries';
 import ProductGrid from '@/components/catalog/ProductGrid';
+import { pageMetadata } from '@/lib/seo/metadata';
 
-export const metadata = { title: 'Catálogo — Florê Ateliê' };
+export const metadata = pageMetadata({
+  title: 'Catálogo de Buquês e Arranjos — Florê Ateliê',
+  description: 'Buquês e arranjos autorais prontos para encantar, com entrega em até 24 horas em São Paulo. Composições exclusivas da Florê Ateliê.',
+  path: '/catalogo',
+});
 
 export default async function CatalogoPage() {
   const bouquets = await getCatalogBouquets();

@@ -1,8 +1,13 @@
 import { Suspense } from 'react';
 import { getGalleryPhotos, getSetting } from '@/lib/supabase/queries';
 import AvulsoModes from '@/components/avulso/AvulsoModes';
+import { pageMetadata } from '@/lib/seo/metadata';
 
-export const metadata = { title: 'Buquê Avulso — Florê Ateliê' };
+export const metadata = pageMetadata({
+  title: 'Buquê Avulso Inspirado — Florê Ateliê',
+  description: 'Peça um buquê avulso inspirado em uma referência da nossa galeria, escolhendo apenas o tamanho. Sem compromisso de assinatura.',
+  path: '/buque-avulso',
+});
 
 // The "Prontos" mode (a small hand-picked set of ready-made bouquets) was
 // removed once /catalogo grew to cover the same ground properly with 17

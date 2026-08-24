@@ -1,7 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { getCatalogBouquets } from '@/lib/supabase/queries';
-
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://floreatelie.com.br';
+import { SITE_URL } from '@/lib/seo/metadata';
 
 // Standard App Router convention -- Next.js serves this at /sitemap.xml on
 // its own. Only the public marketing surfaces: /minha-conta and /checkout

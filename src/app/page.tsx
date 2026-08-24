@@ -2,6 +2,14 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { getBouquetsByIds, getTestimonials } from '@/lib/supabase/queries';
 import ProductGrid from '@/components/catalog/ProductGrid';
+import { pageMetadata } from '@/lib/seo/metadata';
+
+export const metadata = pageMetadata({
+  title: 'Florê Ateliê | Floricultura Boutique em São Paulo — Assinatura e Buquês Autorais',
+  description:
+    'Boutique floral artesanal em São Paulo. Assine flores novas em ciclos que você escolhe, ou monte seu próprio buquê flor a flor — entrega em até 24h.',
+  path: '/',
+});
 
 // Order matters here — kept in sync with the "Depois" column of the
 // category-card reorder: Assinatura stays first, then Catálogo Completo

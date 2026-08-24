@@ -1,4 +1,10 @@
-export const metadata = { title: 'Política de Privacidade — Florê Ateliê' };
+import { pageMetadata } from '@/lib/seo/metadata';
+
+export const metadata = pageMetadata({
+  title: 'Política de Privacidade — Florê Ateliê',
+  description: 'Como a Florê Ateliê trata dados de pagamento, entrega e cadastro dos clientes, em conformidade com a LGPD.',
+  path: '/politica-de-privacidade',
+});
 
 export default function PoliticaDePrivacidadePage() {
   return (

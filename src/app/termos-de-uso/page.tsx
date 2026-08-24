@@ -1,4 +1,10 @@
-export const metadata = { title: 'Termos de Uso — Florê Ateliê' };
+import { pageMetadata } from '@/lib/seo/metadata';
+
+export const metadata = pageMetadata({
+  title: 'Termos de Uso — Florê Ateliê',
+  description: 'Condições de uso do site e dos pedidos e assinaturas da Florê Ateliê: pagamentos, entregas, cancelamentos e responsabilidades.',
+  path: '/termos-de-uso',
+});
 
 export default function TermosDeUsoPage() {
   return (

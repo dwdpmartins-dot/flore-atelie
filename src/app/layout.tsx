@@ -11,11 +11,32 @@ import MetaPixelPageView from '@/components/analytics/MetaPixelPageView';
 import GoogleAnalytics from '@/components/analytics/GoogleAnalytics';
 import GoogleAnalyticsPageView from '@/components/analytics/GoogleAnalyticsPageView';
 import GoogleAdsTag from '@/components/analytics/GoogleAdsTag';
+import { SITE_URL, SITE_NAME } from '@/lib/seo/metadata';
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://floreatelie.com.br';
 const SITE_TITLE = 'Florê Ateliê — Boutique Floral Artesanal';
 const SITE_DESCRIPTION =
   'Assine e encante, ou componha seu próprio buquê: a Florê Ateliê é uma boutique floral artesanal brasileira, idealizada por Evelyn Martins.';
+
+// Organization/Florist structured data -- read by Google to potentially show
+// a knowledge-panel-style card (name, logo, social links) in search results.
+// Deliberately no street `address`: ATELIER_ADDRESS (see .env.example) is an
+// internal geocoding origin for shipping-distance calculations, not a
+// public storefront address, and there's no real one to publish here.
+// `sameAs`/`telephone` reuse the exact same handles already public in
+// Footer.tsx/WhatsAppFloat.tsx rather than inventing anything new.
+const organizationJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Florist',
+  name: SITE_NAME,
+  url: SITE_URL,
+  logo: `${SITE_URL}/assets/logo-flore.png`,
+  image: `${SITE_URL}/assets/og-default.jpg`,
+  description: SITE_DESCRIPTION,
+  email: 'contato@floreatelie.com.br',
+  telephone: '+5511942364723',
+  areaServed: { '@type': 'State', name: 'São Paulo' },
+  sameAs: ['https://www.instagram.com/floreatelie.floral', 'https://www.tiktok.com/@flore.ateliee'],
+};
 
 // Site-wide defaults -- every page inherits these (Next.js merges a page's
 // own `metadata` export into these rather than replacing them), so a page
@@ -31,7 +52,7 @@ export const metadata: Metadata = {
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
     url: SITE_URL,
-    siteName: 'Florê Ateliê',
+    siteName: SITE_NAME,
     locale: 'pt_BR',
     type: 'website',
     images: [{ url: '/assets/og-default.jpg', width: 1200, height: 630, alt: 'Arranjo floral Florê Ateliê' }],
@@ -48,6 +69,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="pt-BR">
       <head>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         {/*
           This is the App Router root layout, not a Pages Router page, so it

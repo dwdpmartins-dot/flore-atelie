@@ -1,6 +1,5 @@
 import type { MetadataRoute } from 'next';
-
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://floreatelie.com.br';
+import { SITE_URL } from '@/lib/seo/metadata';
 
 // Standard App Router convention -- Next.js serves this at /robots.txt on
 // its own, no route handler needed. Blocks the private/per-customer
