@@ -7,6 +7,7 @@ import InlineAddressForm from '@/components/address/InlineAddressForm';
 import { createSubscription, previewFirstDeliveryDate } from '@/app/assinatura/actions';
 import { useScrollToTopOnChange } from '@/lib/hooks/useScrollToTopOnChange';
 import { trackGA4Event } from '@/lib/analytics/ga4';
+import { trackGoogleAdsPurchase } from '@/lib/analytics/googleAds';
 import type { Database, Freq, Size, Weekday } from '@/lib/supabase/types';
 
 type Address = Database['public']['Tables']['addresses']['Row'];
@@ -155,6 +156,14 @@ export default function SubscriptionWizard({
       value: price,
       items: [{ item_name: `Assinatura ${freq} ${size}`, item_category: 'Assinatura', price, quantity: 1 }],
     });
+    // Same authorization-not-charge caveat as the GA4 event just above:
+    // this fires at Preapproval creation, not at the actual card charge
+    // (which happens later, on Mercado Pago's own schedule, confirmed only
+    // via the subscription_authorized_payment webhook). Kept consistent
+    // with the GA4 event rather than silently diverging -- the fully
+    // accurate version of both would need server-side firing from that
+    // webhook, flagged as a known gap, not solved here.
+    trackGoogleAdsPurchase(subscriptionId ?? firstDeliveryId, price);
     setStep(5);
   }
 

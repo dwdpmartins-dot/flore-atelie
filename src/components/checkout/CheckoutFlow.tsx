@@ -12,6 +12,7 @@ import { upcomingDeliverableDates, todayISO, isMorningBlockedForEarliestDate } f
 import { useScrollToTopOnChange } from '@/lib/hooks/useScrollToTopOnChange';
 import { isValidCpf, formatCpf, onlyDigits } from '@/lib/validation/cpf';
 import { trackGA4Event } from '@/lib/analytics/ga4';
+import { trackGoogleAdsPurchase } from '@/lib/analytics/googleAds';
 import type { Database } from '@/lib/supabase/types';
 
 function formatDeliveryDate(iso: string): string {
@@ -159,6 +160,10 @@ export default function CheckoutFlow({
           shipping: shippingFee ?? 0,
           items: cart.map((c) => ({ item_name: c.label, item_category: c.kind, price: c.price, quantity: c.qty })),
         });
+        // checkPixStatus only reaches here once Mercado Pago reports the
+        // PIX payment as 'approved' -- same "actually charged" moment as
+        // the GA4 event just above, not authorization or a pending state.
+        trackGoogleAdsPurchase(pixData.orderId, total);
         clearCart();
         setConfirmedOrderId(pixData.orderId);
         setStep(4);
@@ -258,6 +263,12 @@ export default function CheckoutFlow({
         shipping: shippingFee ?? 0,
         items: cart.map((c) => ({ item_name: c.label, item_category: c.kind, price: c.price, quantity: c.qty })),
       });
+      // Reached only through the 'success' branch below -- payAvulsoOrder
+      // only returns that after Mercado Pago's own payment.status is
+      // 'approved' (see checkout/actions.ts); a declined or pending card
+      // payment returns { declined: true } instead and is handled above,
+      // never reaching this line.
+      trackGoogleAdsPurchase(result.orderId, total);
       clearCart();
       setConfirmedOrderId(result.orderId);
       setStep(4);
