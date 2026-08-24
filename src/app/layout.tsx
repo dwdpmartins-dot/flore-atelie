@@ -10,6 +10,7 @@ import MetaPixel from '@/components/analytics/MetaPixel';
 import MetaPixelPageView from '@/components/analytics/MetaPixelPageView';
 import GoogleAnalytics from '@/components/analytics/GoogleAnalytics';
 import GoogleAnalyticsPageView from '@/components/analytics/GoogleAnalyticsPageView';
+import GoogleAdsTag from '@/components/analytics/GoogleAdsTag';
 
 export const metadata: Metadata = {
   title: 'Florê Ateliê — Boutique Floral Artesanal',
@@ -40,6 +41,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <MetaPixel />
         <GoogleAnalytics />
+        {/* Must render after GoogleAnalytics -- see GoogleAdsTag.tsx's own
+            comment for why it depends on that component's <script src> to
+            actually load gtag.js. */}
+        <GoogleAdsTag />
         {/* useSearchParams (inside MetaPixelPageView/GoogleAnalyticsPageView)
             needs its own Suspense boundary or every page in the app loses
             static prerendering -- scoping it here keeps that cost limited
