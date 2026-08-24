@@ -1,5 +1,6 @@
 import 'server-only';
-import { renderEmailShell, p, row, summaryBlock, button, escapeHtml } from './shell';
+import { renderEmailShell, p, row, summaryBlock, button, escapeHtml, INK, MUTED, ACCENT, BORDER, DANGER } from './shell';
+import type { OrderStatus } from '@/lib/supabase/types';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://floreatelie.com.br';
 
@@ -9,6 +10,13 @@ export function fmtBRL(n: number): string {
 
 export function fmtDateBR(iso: string): string {
   return new Date(`${iso}T00:00:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
+}
+
+/** DD/MM only -- used for the daily report's subject line, where the full
+ * "23 de agosto de 2026" from fmtDateBR would be unwieldy. */
+function fmtDateShortBR(iso: string): string {
+  const [, m, d] = iso.split('-');
+  return `${d}/${m}`;
 }
 
 const PERIOD_LABEL: Record<string, string> = { manha: 'Manhã (9h–12h)', tarde: 'Tarde (13h–18h)' };
@@ -215,6 +223,98 @@ export function adminNewOrderEmail(opts: {
         summaryBlock(itemsHtml),
         `<p style="margin: 0 0 6px; font-weight: bold; color:#4B5740;">Endereço</p>`,
         p(`${addrLine}${addrCity ? ` · ${addrCity}` : ''}`),
+      ].join(''),
+    }),
+  };
+}
+
+// ───────────────── 8. Relatório diário de pedidos (interno) ─────────────────
+
+const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
+  em_andamento: 'Aprovado',
+  entregue: 'Entregue',
+  pendente: 'Pendente',
+  pagamento_recusado: 'Recusado',
+  cancelado: 'Cancelado',
+};
+
+const ORDER_STATUS_COLOR: Record<OrderStatus, string> = {
+  em_andamento: INK,
+  entregue: INK,
+  pendente: ACCENT,
+  pagamento_recusado: DANGER,
+  cancelado: MUTED,
+};
+
+export interface DailyReportOrderRow {
+  customerName: string;
+  kindLabel: 'Avulso' | 'Assinatura';
+  description: string;
+  total: number;
+  status: OrderStatus;
+  deliveryDate: string | null;
+}
+
+/** One order per two stacked <tr>s (name+value, then a muted detail line
+ * spanning both columns) instead of a wide multi-column table -- the
+ * shell's 520px width has no room for cliente/tipo/produto/valor/status/
+ * entrega side by side, and this stays legible on mobile Gmail the same
+ * way row()/summaryBlock() already do elsewhere in these templates. */
+function orderRow(o: DailyReportOrderRow): string {
+  return `<tr>
+    <td style="padding: 10px 0 1px; font-size: 13.5px; color: ${INK}; font-weight: bold;">${escapeHtml(o.customerName)}</td>
+    <td style="padding: 10px 0 1px; font-size: 13.5px; color: ${INK}; text-align:right; font-weight: bold;">${fmtBRL(o.total)}</td>
+  </tr>
+  <tr>
+    <td colspan="2" style="padding: 0 0 11px; border-bottom: 1px solid ${BORDER}; font-size: 12px; color: ${MUTED}; line-height: 1.6;">
+      ${escapeHtml(o.kindLabel)} · ${escapeHtml(o.description)}<br />
+      Entrega: ${o.deliveryDate ? fmtDateBR(o.deliveryDate) : '—'} ·
+      <span style="color:${ORDER_STATUS_COLOR[o.status]}; font-weight:bold;">${ORDER_STATUS_LABEL[o.status]}</span>
+    </td>
+  </tr>`;
+}
+
+export interface DailyReportCounts {
+  total: number;
+  approvedCount: number;
+  approvedTotal: number;
+  pendingCount: number;
+  declinedCount: number;
+  cancelledCount: number;
+}
+
+export function dailyOrdersReportEmail(dateISO: string, orders: DailyReportOrderRow[], counts: DailyReportCounts): EmailPayload {
+  const dateShort = fmtDateShortBR(dateISO);
+  const dateLong = fmtDateBR(dateISO);
+
+  if (orders.length === 0) {
+    return {
+      subject: `Relatório de pedidos — ${dateShort}`,
+      html: renderEmailShell({
+        eyebrow: 'Relatório diário',
+        heading: 'Nenhum pedido registrado ontem.',
+        preheader: `${dateLong} — dia parado.`,
+        bodyHtml: [p(`Nenhum pedido (avulso ou assinatura) foi criado em ${dateLong}. Este e-mail confirma que o relatório diário está rodando normalmente mesmo em dias sem pedido.`)].join(''),
+      }),
+    };
+  }
+
+  return {
+    subject: `Relatório de pedidos — ${dateShort}`,
+    html: renderEmailShell({
+      eyebrow: 'Relatório diário',
+      heading: `Pedidos de ${dateLong}.`,
+      preheader: `${counts.total} pedido(s) · ${fmtBRL(counts.approvedTotal)} aprovado(s) · ${counts.pendingCount} pendente(s) · ${counts.declinedCount} recusado(s)`,
+      bodyHtml: [
+        summaryBlock(
+          row('Total de pedidos', String(counts.total)) +
+            row('Aprovado (R$)', fmtBRL(counts.approvedTotal)) +
+            row('Aprovados', String(counts.approvedCount)) +
+            row('Pendentes', String(counts.pendingCount)) +
+            row('Recusados', String(counts.declinedCount)) +
+            row('Cancelados', String(counts.cancelledCount))
+        ),
+        `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${orders.map(orderRow).join('')}</table>`,
       ].join(''),
     }),
   };

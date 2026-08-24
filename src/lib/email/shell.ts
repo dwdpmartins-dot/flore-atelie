@@ -12,11 +12,17 @@ import 'server-only';
  * blocks and don't share a CSS box model, so this is deliberately not
  * written like a web page.
  */
-const INK = '#4B5740'; // verde-musgo — body text, headings
-const MUTED = '#7C7F6D';
-const ACCENT = '#C4836A'; // terracota — used once, sparingly (eyebrow label)
-const BORDER = '#E4DCCB';
-const BG = '#FAF7F2';
+// Exported (not just module-local) so a template that needs more than
+// p()/row()/summaryBlock() -- e.g. the daily orders report's per-order list,
+// which doesn't fit the label/value shape those helpers assume -- can still
+// build custom markup from the exact same palette instead of redeclaring
+// these hex values a second time somewhere else.
+export const INK = '#4B5740'; // verde-musgo — body text, headings
+export const MUTED = '#7C7F6D';
+export const ACCENT = '#C4836A'; // terracota — used once, sparingly (eyebrow label)
+export const BORDER = '#E4DCCB';
+export const BG = '#FAF7F2';
+export const DANGER = '#A8412F'; // same red used for error/expired states across the site (e.g. CheckoutFlow.tsx's PIX-expired icon)
 
 function escapeHtml(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
