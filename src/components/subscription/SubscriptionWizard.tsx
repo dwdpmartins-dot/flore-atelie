@@ -8,6 +8,7 @@ import { createSubscription, previewFirstDeliveryDate } from '@/app/assinatura/a
 import { useScrollToTopOnChange } from '@/lib/hooks/useScrollToTopOnChange';
 import { trackGA4Event } from '@/lib/analytics/ga4';
 import { trackGoogleAdsPurchase } from '@/lib/analytics/googleAds';
+import { trackMetaPixelEvent, trackMetaPixelPurchase } from '@/lib/analytics/metaPixel';
 import type { Database, Freq, Size, Weekday } from '@/lib/supabase/types';
 
 type Address = Database['public']['Tables']['addresses']['Row'];
@@ -164,6 +165,13 @@ export default function SubscriptionWizard({
     // accurate version of both would need server-side firing from that
     // webhook, flagged as a known gap, not solved here.
     trackGoogleAdsPurchase(subscriptionId ?? firstDeliveryId, price);
+    trackMetaPixelPurchase(subscriptionId ?? firstDeliveryId, {
+      currency: 'BRL',
+      value: price,
+      content_name: `Assinatura ${freq} ${size}`,
+      content_type: 'product',
+      contents: [{ id: `assinatura-${freq}-${size}`, quantity: 1, item_price: price }],
+    });
     setStep(5);
   }
 
@@ -354,6 +362,13 @@ export default function SubscriptionWizard({
                   currency: 'BRL',
                   value: price,
                   items: [{ item_name: `Assinatura ${freq} ${size}`, item_category: 'Assinatura', price, quantity: 1 }],
+                });
+                trackMetaPixelEvent('InitiateCheckout', {
+                  currency: 'BRL',
+                  value: price,
+                  content_name: `Assinatura ${freq} ${size}`,
+                  num_items: 1,
+                  contents: [{ id: `assinatura-${freq}-${size}`, quantity: 1, item_price: price }],
                 });
                 setStep(4);
               }}

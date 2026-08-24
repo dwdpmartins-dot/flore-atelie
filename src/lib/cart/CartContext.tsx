@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { trackGA4Event } from '@/lib/analytics/ga4';
+import { trackMetaPixelEvent } from '@/lib/analytics/metaPixel';
 
 export interface CartItem {
   key: string;
@@ -63,11 +64,22 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       });
       showToast(`${item.label} adicionado ao carrinho.`);
       // Single call site for every "add to cart" across the site (builder,
-      // home, catálogo, avulso) -- see lib/analytics/ga4.ts.
+      // home, catálogo, avulso) -- see lib/analytics/ga4.ts and
+      // lib/analytics/metaPixel.ts. This is also where the Monte seu
+      // Buquê builder's own "Adicionar ao carrinho" button lands (see
+      // BouquetBuilder.tsx), so it covers "finished composing in the
+      // builder" without a builder-specific call site of its own.
       trackGA4Event('add_to_cart', {
         currency: 'BRL',
         value: item.price * qty,
         items: [{ item_name: item.label, item_category: item.kind, price: item.price, quantity: qty }],
+      });
+      trackMetaPixelEvent('AddToCart', {
+        currency: 'BRL',
+        value: item.price * qty,
+        content_name: item.label,
+        content_type: 'product',
+        contents: [{ id: item.key, quantity: qty, item_price: item.price }],
       });
     },
     [showToast]

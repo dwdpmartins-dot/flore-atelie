@@ -13,6 +13,7 @@ import { useScrollToTopOnChange } from '@/lib/hooks/useScrollToTopOnChange';
 import { isValidCpf, formatCpf, onlyDigits } from '@/lib/validation/cpf';
 import { trackGA4Event } from '@/lib/analytics/ga4';
 import { trackGoogleAdsPurchase } from '@/lib/analytics/googleAds';
+import { trackMetaPixelEvent, trackMetaPixelPurchase } from '@/lib/analytics/metaPixel';
 import type { Database } from '@/lib/supabase/types';
 
 function formatDeliveryDate(iso: string): string {
@@ -164,6 +165,12 @@ export default function CheckoutFlow({
         // PIX payment as 'approved' -- same "actually charged" moment as
         // the GA4 event just above, not authorization or a pending state.
         trackGoogleAdsPurchase(pixData.orderId, total);
+        trackMetaPixelPurchase(pixData.orderId, {
+          currency: 'BRL',
+          value: total,
+          content_type: 'product',
+          contents: cart.map((c) => ({ id: c.key, quantity: c.qty, item_price: c.price })),
+        });
         clearCart();
         setConfirmedOrderId(pixData.orderId);
         setStep(4);
@@ -269,6 +276,12 @@ export default function CheckoutFlow({
       // payment returns { declined: true } instead and is handled above,
       // never reaching this line.
       trackGoogleAdsPurchase(result.orderId, total);
+      trackMetaPixelPurchase(result.orderId, {
+        currency: 'BRL',
+        value: total,
+        content_type: 'product',
+        contents: cart.map((c) => ({ id: c.key, quantity: c.qty, item_price: c.price })),
+      });
       clearCart();
       setConfirmedOrderId(result.orderId);
       setStep(4);
@@ -580,6 +593,12 @@ export default function CheckoutFlow({
                 currency: 'BRL',
                 value: total,
                 items: cart.map((c) => ({ item_name: c.label, item_category: c.kind, price: c.price, quantity: c.qty })),
+              });
+              trackMetaPixelEvent('InitiateCheckout', {
+                currency: 'BRL',
+                value: total,
+                num_items: cart.reduce((sum, c) => sum + c.qty, 0),
+                contents: cart.map((c) => ({ id: c.key, quantity: c.qty, item_price: c.price })),
               });
               setStep(3);
             }}
