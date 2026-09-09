@@ -58,12 +58,17 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       </Link>
       <div className="product-detail-grid" style={{ display: 'grid', gridTemplateColumns: '1.1fr 1fr', gap: 48, marginTop: 24, alignItems: 'start' }}>
         <div style={{ position: 'relative', width: '100%', aspectRatio: '1/1', borderRadius: 2, overflow: 'hidden', boxShadow: '0 4px 20px rgba(75,87,64,0.1)', background: '#FAF7F2' }}>
+          {/* unoptimized: see the same prop on ProductGrid.tsx -- these
+              photos are already pre-compressed at upload time specifically
+              to avoid Vercel's Image Optimization quota (whose exhaustion
+              is what broke several catalog images in production). */}
           <Image
             src={product.image_path}
             alt={product.description ? `${product.name} - ${product.description}` : product.name}
             fill
             priority
             style={{ objectFit: 'contain' }}
+            unoptimized
           />
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18, paddingTop: 8 }}>
