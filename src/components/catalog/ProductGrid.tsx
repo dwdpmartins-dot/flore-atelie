@@ -24,25 +24,12 @@ export default function ProductGrid({ bouquets }: { bouquets: Bouquet[] }) {
       {bouquets.map((b) => (
         <div key={b.id} style={{ background: '#FFFFFF', borderRadius: 2, overflow: 'hidden', boxShadow: '0 1px 4px rgba(75,87,64,0.08)', display: 'flex', flexDirection: 'column' }}>
           <Link href={`/catalogo/${b.id}`} style={{ position: 'relative', width: '100%', height: 260, display: 'block', background: '#FAF7F2' }}>
-            {/* unoptimized: these 17 catalog photos are pre-resized/compressed
-                once at upload time (~300-700KB each, down from 1-2.4MB raw
-                exports) specifically so they don't need Vercel's Image
-                Optimization pipeline to be web-ready. Letting next/image
-                "optimize" them anyway would burn Vercel's Image Optimization
-                quota on every new device-size variant it generates -- which
-                is exactly what caused several of these to break in
-                production with a 402 (OPTIMIZED_IMAGE_REQUEST_PAYMENT_REQUIRED)
-                once the quota was exhausted. Serving the already-right-sized
-                file directly avoids that class of outage entirely, at the
-                cost of not getting further per-device resizing/WebP
-                conversion -- an acceptable trade for already-small files. */}
-            <Image
-              src={b.image_path}
-              alt={b.description ? `${b.name} - ${b.description}` : b.name}
-              fill
-              style={{ objectFit: 'contain' }}
-              unoptimized
-            />
+            {/* These 17 catalog photos are also pre-resized/compressed once
+                at upload time (~300-700KB each, down from 1-2.4MB raw
+                exports) -- see next.config.mjs's images.unoptimized for why
+                that matters here specifically (this is what broke in
+                production before). */}
+            <Image src={b.image_path} alt={b.description ? `${b.name} - ${b.description}` : b.name} fill style={{ objectFit: 'contain' }} />
           </Link>
           <div style={{ padding: 22, display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
             <Link href={`/catalogo/${b.id}`}>
