@@ -157,6 +157,11 @@ export default function BouquetBuilder({ flowers, aiEnabled }: { flowers: Flower
       label: cartLabel(),
       price: total,
       kind: 'Monte seu Buquê',
+      // `chosen` ({flowerId, qty}[]) is the actual composition -- without
+      // passing it through, it only ever existed in this component's local
+      // state and the order's flower-by-flower breakdown (order_item_flowers)
+      // had nothing to be built from server-side.
+      flowers: chosen,
     });
     router.push('/checkout');
   }

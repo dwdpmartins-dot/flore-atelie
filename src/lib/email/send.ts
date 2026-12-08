@@ -10,12 +10,26 @@ import {
   deliveryReminderEmail,
   adminNewOrderEmail,
 } from './templates';
+import type { Database } from '@/lib/supabase/types';
 
 type AdminClient = ReturnType<typeof createAdminClient>;
 
 const ADMIN_INBOX = 'contato@floreatelie.com.br';
 
 const EMPTY_ADDRESS = { street: '—', number: '', complement: null, neighborhood: null, city: null, state: null };
+
+// This project's Database type (lib/supabase/types.ts) is hand-maintained,
+// not generated via `supabase gen types` -- every table's Relationships
+// array is left empty, so the Supabase client can't type-infer a nested
+// order_item_flowers(...) embed under order_items on its own (same
+// "SelectQueryError: could not find the relation" class of issue the rest
+// of the codebase works around with an `as unknown as` cast at the query
+// site, e.g. lib/subscriptions/billing.ts). This is that cast for this one
+// query, not a runtime concern -- the real FK is there, Postgrest resolves
+// the join fine either way.
+type OrderItemWithFlowers = Database['public']['Tables']['order_items']['Row'] & {
+  order_item_flowers: { qty: number; flowers: { name: string } | null }[];
+};
 
 /**
  * Every function below takes its own admin (service-role) client rather
@@ -59,12 +73,15 @@ async function loadOrderContext(admin: AdminClient, orderId: string) {
   if (!order) return null;
 
   const [{ data: items }, { data: address }, { data: customer }] = await Promise.all([
-    admin.from('order_items').select('*').eq('order_id', orderId),
+    // order_item_flowers(qty, flowers(name)) -- only populated for
+    // item_type='custom_builder' rows, used to build each item's
+    // flowersText below for the admin notification (see adminNewOrderEmail).
+    admin.from('order_items').select('*, order_item_flowers(qty, flowers(name))').eq('order_id', orderId),
     admin.from('addresses').select('*').eq('id', order.address_id ?? '').maybeSingle(),
     admin.from('customers').select('*').eq('id', order.customer_id).maybeSingle(),
   ]);
 
-  return { order, items: items ?? [], address, customer };
+  return { order, items: (items ?? []) as unknown as OrderItemWithFlowers[], address, customer };
 }
 
 // ───────────────── 2. Pedido avulso confirmado ─────────────────
@@ -214,9 +231,19 @@ export async function sendAdminNewOrderNotification(admin: AdminClient, orderId:
     kind: order.kind as 'avulso' | 'assinatura',
     customerName: customer?.name || customer?.email || 'Cliente',
     customerPhone: customer?.phone || '',
-    items: items.map((i) => ({ name: i.name_snapshot, qty: i.qty, unitPrice: i.unit_price })),
+    items: items.map((i) => ({
+      name: i.name_snapshot,
+      qty: i.qty,
+      unitPrice: i.unit_price,
+      // Only 'custom_builder' rows ever have order_item_flowers rows --
+      // everything else's flowers array is empty and this is just undefined.
+      flowersText: i.order_item_flowers.length > 0 ? i.order_item_flowers.map((f) => `${f.qty}x ${f.flowers?.name ?? 'flor removida'}`).join(', ') : undefined,
+    })),
     address: address ?? EMPTY_ADDRESS,
     deliveryDate: order.delivery_date,
+    deliveryPeriod: order.delivery_period as 'manha' | 'tarde' | null,
+    recipientName: order.recipient_name,
+    message: order.message,
     total: order.total,
   });
   const result = await sendEmail({ to: ADMIN_INBOX, subject: payload.subject, html: payload.html });

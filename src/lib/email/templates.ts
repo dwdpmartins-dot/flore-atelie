@@ -55,6 +55,9 @@ export interface OrderConfirmationItem {
   name: string;
   qty: number;
   unitPrice: number;
+  /** Only set for 'Monte seu Buquê' items (admin notification only, see
+   * adminNewOrderEmail) -- e.g. "2x Rosa Vermelha, 1x Lírio". */
+  flowersText?: string;
 }
 
 export function orderConfirmationEmail(opts: {
@@ -199,12 +202,27 @@ export function adminNewOrderEmail(opts: {
   items: OrderConfirmationItem[];
   address: { street: string; number: string; complement?: string | null; neighborhood?: string | null; city?: string | null; state?: string | null };
   deliveryDate: string | null;
+  deliveryPeriod?: 'manha' | 'tarde' | null;
+  recipientName?: string | null;
+  message?: string | null;
   total: number;
 }): EmailPayload {
   const addr = opts.address;
   const addrLine = `${addr.street}, ${addr.number}${addr.complement ? ` — ${addr.complement}` : ''}`;
   const addrCity = [addr.neighborhood, addr.city && addr.state ? `${addr.city}/${addr.state}` : null].filter(Boolean).join(' · ');
-  const itemsHtml = opts.items.map((i) => row(i.qty > 1 ? `${i.name} (×${i.qty})` : i.name, fmtBRL(i.unitPrice * i.qty))).join('');
+  const itemsHtml = opts.items
+    .map((i) => {
+      const mainRow = row(i.qty > 1 ? `${i.name} (×${i.qty})` : i.name, fmtBRL(i.unitPrice * i.qty));
+      // Flower-by-flower composition for a Monte seu Buquê item -- the
+      // whole reason order_item_flowers gets recorded at all (see
+      // payAvulsoOrder) is so the ateliê knows what to actually prepare,
+      // not just the built bouquet's aggregate price/name.
+      const subRow = i.flowersText
+        ? `<tr><td colspan="2" style="padding: 0 0 7px; font-size: 12px; color: ${MUTED};">${escapeHtml(i.flowersText)}</td></tr>`
+        : '';
+      return mainRow + subRow;
+    })
+    .join('');
 
   return {
     subject: `Novo pedido pago — ${opts.kind === 'assinatura' ? 'Assinatura' : 'Avulso'} #${opts.orderId.slice(0, 8)}`,
@@ -216,9 +234,13 @@ export function adminNewOrderEmail(opts: {
         summaryBlock(
           row('Cliente', opts.customerName) +
             row('WhatsApp', opts.customerPhone || '—') +
-            (opts.deliveryDate ? row('Entrega', fmtDateBR(opts.deliveryDate)) : '') +
+            (opts.recipientName ? row('Para', opts.recipientName) : '') +
+            (opts.deliveryDate
+              ? row('Entrega', `${fmtDateBR(opts.deliveryDate)}${opts.deliveryPeriod ? ` — ${PERIOD_LABEL[opts.deliveryPeriod] ?? opts.deliveryPeriod}` : ''}`)
+              : '') +
             row('Total', fmtBRL(opts.total))
         ),
+        opts.message ? p(`Mensagem do cartão: "${opts.message}"`) : '',
         `<p style="margin: 0 0 6px; font-weight: bold; color:#4B5740;">Itens</p>`,
         summaryBlock(itemsHtml),
         `<p style="margin: 0 0 6px; font-weight: bold; color:#4B5740;">Endereço</p>`,

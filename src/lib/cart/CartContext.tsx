@@ -10,6 +10,12 @@ export interface CartItem {
   price: number;
   qty: number;
   kind: string; // e.g. 'Catálogo', 'Buquê Avulso · Pronto', 'Monte seu Buquê'
+  /** Only set for 'Monte seu Buquê' items -- the flower-by-flower
+   * composition, so payAvulsoOrder can record it into order_item_flowers.
+   * Without this, a built bouquet's flower choices never left
+   * BouquetBuilder's own local state (see its `chosen` array) once
+   * reduced down to a single cart line. */
+  flowers?: { flowerId: string; qty: number }[];
 }
 
 interface CartContextValue {

@@ -19,6 +19,9 @@ export interface CheckoutItem {
   price: number;
   qty: number;
   kind: string;
+  /** Only present for 'Monte seu Buquê' items -- see CartItem in
+   * lib/cart/CartContext.tsx for why this exists. */
+  flowers?: { flowerId: string; qty: number }[];
 }
 
 export interface PayAvulsoInput {
@@ -44,6 +47,28 @@ const itemTypeFor = (kind: string): Database['public']['Tables']['order_items'][
   if (kind.startsWith('Buquê Avulso · Pronto')) return 'ready_option';
   if (kind === 'Monte seu Buquê') return 'custom_builder';
   return 'catalog_bouquet';
+};
+
+/**
+ * order_items.ref_id -- bouquets.id for a catálogo item, gallery_photos.id
+ * for an Inspirado item picked from a specific reference photo, null
+ * otherwise (a bare Inspirado with no reference, a custom_builder item
+ * with no single "reference" row, or the legacy/unreachable ready_option
+ * kind). Both ids are already embedded in the cart key -- see
+ * ProductDetailAddButton.tsx/ProductGrid.tsx ('catalogo-' + id) and
+ * AvulsoModes.tsx ('inspirado-' + size + '-' + referenceId) -- same keys
+ * lib/checkout/pricing.ts already parses to re-validate price, kept in
+ * sync with that regex here.
+ */
+const refIdFor = (item: CheckoutItem): string | null => {
+  if (item.kind === 'Catálogo') {
+    return item.key.replace(/^catalogo-/, '') || null;
+  }
+  if (item.kind.startsWith('Buquê Avulso · Inspirado')) {
+    const match = item.key.match(/^inspirado-[PMG](?:-(.+))?$/);
+    return match?.[1] ?? null;
+  }
+  return null;
 };
 
 export async function payAvulsoOrder(input: PayAvulsoInput) {
@@ -134,16 +159,59 @@ export async function payAvulsoOrder(input: PayAvulsoInput) {
 
   const admin = createAdminClient();
 
-  await supabase.from('order_items').insert(
-    input.items.map((i) => ({
-      order_id: order.id,
-      item_type: itemTypeFor(i.kind),
-      name_snapshot: i.label,
-      unit_price: i.price,
-      qty: i.qty,
-      subtotal: i.price * i.qty,
+  // order_items only has a SELECT policy for the customer (see
+  // supabase/migrations/0003_rls.sql) -- writing here must go through the
+  // service-role client; the user-scoped client silently fails under RLS,
+  // which is exactly what was happening before (avulso orders ending up
+  // with zero recorded items). Deliberately not adding an INSERT policy
+  // instead: this is server-validated data (price, item_type, ref_id), so
+  // it stays server-only like every other write in this file.
+  //
+  // ids are generated here, not left to order_items' own
+  // gen_random_uuid() default, so each item's id is known up front to link
+  // its order_item_flowers rows below by array index -- no need to trust
+  // that a multi-row INSERT...RETURNING preserves input order.
+  const orderItemRows = input.items.map((i) => ({
+    id: crypto.randomUUID(),
+    order_id: order.id,
+    item_type: itemTypeFor(i.kind),
+    ref_id: refIdFor(i),
+    name_snapshot: i.label,
+    unit_price: i.price,
+    qty: i.qty,
+    subtotal: i.price * i.qty,
+  }));
+
+  const { error: itemsError } = await admin.from('order_items').insert(orderItemRows);
+  if (itemsError) {
+    // Before charging anything -- same reasoning as every other
+    // pre-payment check above. An order with no recorded items is worse
+    // than no order at all: the ateliê has nothing to prepare and the
+    // customer has already been told their order went through.
+    console.error('payAvulsoOrder: order_items insert failed', itemsError);
+    await admin.from('orders').update({ status: 'cancelado' }).eq('id', order.id);
+    return { error: 'Não foi possível registrar os itens do pedido. Tente novamente.' as const };
+  }
+
+  // Monte seu Buquê items carry their flower-by-flower composition
+  // (CartItem.flowers, see lib/cart/CartContext.tsx) -- record it so the
+  // ateliê knows exactly what to prepare, not just the built bouquet's
+  // aggregate price and name_snapshot text.
+  const flowerRows = input.items.flatMap((item, idx) =>
+    (item.flowers ?? []).map((f) => ({
+      order_item_id: orderItemRows[idx].id,
+      flower_id: f.flowerId,
+      qty: f.qty,
     }))
   );
+  if (flowerRows.length > 0) {
+    const { error: flowersError } = await admin.from('order_item_flowers').insert(flowerRows);
+    if (flowersError) {
+      console.error('payAvulsoOrder: order_item_flowers insert failed', flowersError);
+      await admin.from('orders').update({ status: 'cancelado' }).eq('id', order.id);
+      return { error: 'Não foi possível registrar a composição do buquê. Tente novamente.' as const };
+    }
+  }
 
   if (input.paymentMethod === 'pix') {
     const cpfDigits = onlyDigits(input.cpf as string);

@@ -45,6 +45,9 @@ const ORDER_STATUS_STYLE: Record<AdminOrder['status'], { color: string; bg: stri
   pagamento_recusado: { color: '#8C3B2C', bg: '#FBE3E0' },
 };
 
+const PERIOD_LABEL: Record<'manha' | 'tarde', string> = { manha: 'Manhã', tarde: 'Tarde' };
+const PAYMENT_METHOD_LABEL: Record<'card' | 'pix', string> = { card: 'Cartão', pix: 'PIX' };
+
 function money(v: number) {
   return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
@@ -108,9 +111,12 @@ export default function AdminDashboard({
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
                 <div>
                   <span style={{ fontSize: 13, color: '#4B5740', fontWeight: 500 }}>{o.customers?.name || 'Cliente'}</span>
+                  <span style={{ fontSize: 10.5, color: '#A7AB97', marginLeft: 8 }}>#{o.id.slice(0, 8)}</span>
                   <span style={{ fontSize: 11.5, color: '#8A8D7C', marginLeft: 8 }}>
                     {o.kind === 'assinatura' ? 'assinatura' : 'avulso'} · {new Date(o.created_at).toLocaleDateString('pt-BR')}
-                    {o.delivery_date ? ` · entrega ${new Date(o.delivery_date + 'T00:00:00').toLocaleDateString('pt-BR')}` : ''}
+                    {o.delivery_date
+                      ? ` · entrega ${new Date(o.delivery_date + 'T00:00:00').toLocaleDateString('pt-BR')}${o.delivery_period ? ` (${PERIOD_LABEL[o.delivery_period]})` : ''}`
+                      : ''}
                   </span>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -128,15 +134,57 @@ export default function AdminDashboard({
                   </span>
                 </div>
               </div>
-              {o.order_items.length > 0 && (
-                <div style={{ fontSize: 12, color: '#5C5F51' }}>{o.order_items.map((i) => `${i.qty}× ${i.name_snapshot}`).join(', ')}</div>
+
+              {o.order_items.length > 0 ? (
+                <div style={{ fontSize: 12, color: '#5C5F51', display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  {o.order_items.map((i) => (
+                    <div key={i.id}>
+                      {i.qty}× {i.name_snapshot} — {money(Number(i.unit_price) * i.qty)}
+                      {i.item_type === 'custom_builder' && i.order_item_flowers.length > 0 && (
+                        <span style={{ color: '#8A8D7C' }}>
+                          {' '}
+                          — {i.order_item_flowers.map((f) => `${f.qty}x ${f.flowers?.name ?? 'flor removida'}`).join(', ')}
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                // Flags a real gap instead of a row that silently looks
+                // complete -- see payAvulsoOrder (checkout/actions.ts): this
+                // used to happen silently for every avulso order before the
+                // RLS/unchecked-insert bug there was fixed, and a cutover
+                // order from before the fix can still show this.
+                <div style={{ fontSize: 12, color: '#8C3B2C', fontWeight: 500 }}>⚠ itens não registrados</div>
               )}
+
+              {(o.message || o.recipient_name) && (
+                <div style={{ fontSize: 11.5, color: '#5C5F51' }}>
+                  {o.recipient_name && <>Para: {o.recipient_name}</>}
+                  {o.recipient_name && o.message && ' · '}
+                  {o.message && <>&quot;{o.message}&quot;</>}
+                </div>
+              )}
+
               {o.addresses && (
                 <div style={{ fontSize: 11.5, color: '#8A8D7C' }}>
-                  {o.addresses.street}, {o.addresses.number} · {o.addresses.neighborhood} · {o.addresses.city}
+                  {o.addresses.street}, {o.addresses.number}
+                  {o.addresses.complement ? ` — ${o.addresses.complement}` : ''} · {o.addresses.neighborhood} · {o.addresses.city} · CEP{' '}
+                  {o.addresses.cep}
                   {o.customers?.phone ? ` · ${o.customers.phone}` : ''}
                 </div>
               )}
+
+              <div style={{ fontSize: 11, color: '#A7AB97' }}>
+                Subtotal {money(Number(o.subtotal))} + Frete {money(Number(o.shipping_fee))}
+                {o.payment_method && (
+                  <>
+                    {' · '}
+                    {PAYMENT_METHOD_LABEL[o.payment_method]}
+                    {o.payment_method === 'card' && o.installments > 1 ? ` em ${o.installments}x` : ''}
+                  </>
+                )}
+              </div>
               {o.status === 'em_andamento' && (
                 <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
                   <button

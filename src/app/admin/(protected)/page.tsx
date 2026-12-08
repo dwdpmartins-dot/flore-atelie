@@ -49,7 +49,9 @@ export default async function AdminDashboardPage() {
     admin.from('subscriptions').select('id', { count: 'exact', head: true }).eq('status', 'ativa'),
     admin
       .from('orders')
-      .select('*, customers(name, phone), addresses(street, number, neighborhood, city), order_items(name_snapshot, qty)')
+      .select(
+        '*, customers(name, phone), addresses(street, number, complement, neighborhood, city, cep), order_items(id, item_type, name_snapshot, qty, unit_price, order_item_flowers(qty, flowers(name)))'
+      )
       .order('created_at', { ascending: false })
       .limit(30),
   ]);
@@ -96,11 +98,24 @@ export interface AdminOrder {
   id: string;
   kind: 'avulso' | 'assinatura';
   status: 'pendente' | 'em_andamento' | 'entregue' | 'cancelado' | 'pagamento_recusado';
+  subtotal: number;
+  shipping_fee: number;
   total: number;
+  payment_method: 'card' | 'pix' | null;
+  installments: number;
+  message: string | null;
+  recipient_name: string | null;
   delivery_date: string | null;
   delivery_period: 'manha' | 'tarde' | null;
   created_at: string;
   customers: { name: string | null; phone: string | null } | null;
-  addresses: { street: string; number: string; neighborhood: string | null; city: string | null } | null;
-  order_items: { name_snapshot: string; qty: number }[];
+  addresses: { street: string; number: string; complement: string | null; neighborhood: string | null; city: string | null; cep: string } | null;
+  order_items: {
+    id: string;
+    item_type: 'catalog_bouquet' | 'ready_option' | 'inspirado' | 'custom_builder' | 'subscription';
+    name_snapshot: string;
+    qty: number;
+    unit_price: number;
+    order_item_flowers: { qty: number; flowers: { name: string } | null }[];
+  }[];
 }
